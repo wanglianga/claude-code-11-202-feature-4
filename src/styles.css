@@ -264,6 +264,46 @@ table.effective-table, table.audit-table { width: 100%; border-collapse: collaps
 .build-cmds code { background: transparent; color: #9fe0c2; padding: 0; }
 .pub-link { color: var(--green-dark); font-weight: 600; }
 
+/* ---------- 二楼近看导览（入口触屏观察窗） ---------- */
+.kiosk {
+  margin-top: 14px; padding: 12px 14px 14px;
+  border: 1px solid #bfe0cf; border-radius: 14px; background: #f4faf6;
+}
+.kiosk-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.kiosk-head h3 { margin: 0; font-size: 1rem; color: var(--green-dark); }
+.kiosk-sub { margin: 3px 0 0; font-size: .8rem; color: var(--ink-soft); }
+.kiosk-metrics { display: flex; flex-wrap: wrap; gap: 6px; }
+.kiosk-chip {
+  font-size: .76rem; color: var(--ink-soft); background: #fff; border: 1px solid var(--line);
+  border-radius: 999px; padding: 3px 10px; white-space: nowrap;
+}
+.kiosk-chip b { color: var(--ink); font-weight: 700; }
+.kiosk-stage {
+  margin-top: 10px; border: 1px solid #9fb3a6; border-radius: 10px; overflow: hidden;
+  background: #fbfcf9; cursor: grab;
+}
+.kiosk-stage.is-dragging { cursor: grabbing; }
+.kiosk-svg { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; touch-action: none; user-select: none; }
+.kiosk-anchor { cursor: pointer; }
+.kiosk-anchor:hover circle:last-of-type, .kiosk-anchor:focus-visible circle:last-of-type { stroke: var(--green); stroke-width: 1.4; }
+.kiosk-label { cursor: pointer; }
+.kiosk-label:hover rect, .kiosk-label:focus-visible rect { stroke: var(--green-dark); stroke-width: 1.6; }
+.kiosk-label text { pointer-events: none; font-family: inherit; }
+.kiosk-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+.kiosk-btn {
+  min-width: 34px; padding: 5px 10px; font-size: .84rem; border-radius: 8px;
+  border: 1px solid var(--line); background: #fff; cursor: pointer;
+}
+.kiosk-btn:hover { border-color: #9fb3a6; }
+.kiosk-btn.is-active { background: var(--green-dark); border-color: var(--green-dark); color: #fff; }
+.kiosk-btn-jump { border-color: #c7d8f0; background: #eef3fb; color: #234d86; }
+.kiosk-btn-return { border-color: var(--warn-line); background: var(--warn-bg); color: #6b3d08; }
+.kiosk-readout {
+  display: block; margin-top: 10px; padding: 9px 12px; min-height: 2.6em;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; font-size: .88rem;
+}
+.kiosk-readout:not(:empty) { color: var(--ink); }
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 900px) {
   .stage-dual { grid-template-columns: 1fr; }

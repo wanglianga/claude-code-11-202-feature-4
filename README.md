@@ -9,6 +9,7 @@
 - 迟到的旧二楼资料（被代理暂缓的旧响应）按批次代次守卫丢弃，不能覆盖临时指引或已恢复的新图；
 - 观众可任选两层并排查阅（默认一楼，可并看二/三楼；支持 `?floor=2&side=3` 深链）；
 - 一层更正/换版不触发其他楼层大图重传：楼层资源按版本化稳定 URL 组织，会话内内存缓存 + 在途去重，换版只拉二楼新增件。
+- **二楼更正版近看导览（202-4）**：公众页二楼 closed 图面下提供固定 280×140 图纸单位的可拖动观察窗，支持连续拖图、远跳东侧、返回围挡与逐站点选；窗内每个获准展位有可点选定位点，66×14 名称标签按随题四个贴靠位确定性摆放、完整在窗内且互不重叠，定位点与标签点击都显示对应公开名称。
 
 成品是**纯静态站点**（`dist/`），可直接发布到任意静态托管；另附仅用 Python 标准库的 `server.py`（静态托管 + 模拟发布 API + 鉴权交接台账）与 Docker/Compose 一键启动。
 
@@ -159,6 +160,7 @@ npm run verify
 
 ```bash
 npm run verify:publisher   # 自启 server.py:8090，19 项断言（登录/鉴权边界/签发/公众页联动/观察窗/五份问路单）
+npm run verify:kiosk       # 二楼近看导览 175 项断言（详见 5.3）
 ```
 
 ### 5.2 本次实际执行结果（2026-12-12，容器内普通本地连接，连续多轮稳定）
@@ -178,13 +180,49 @@ npm run verify:publisher   # 自启 server.py:8090，19 项断言（登录/鉴�
 
 **`npm run verify:publisher`：19/19 通过**，含五份标准问路单（`2-1 普通`、`2-8 无阶`、`1-1 普通`、`2-36 无阶`、`3-71 无阶`）按 README 规则拼出的接入侧（y<120 展厅侧 / 120≤y<215 服务台侧 / y≥215 休息区侧）与对应楼层公布步骤全部正确；观察窗 0–6 裁切（窗 1=`70,45,290,140`）正确。
 
-### 5.3 手动复现题目三时序
+### 5.3 二楼近看导览验收（Chromium 1000×740，空缓存，CPU 四倍降速）
+
+```bash
+npm run verify:kiosk     # 自启 test-proxy.cjs:8101，175 项断言，两条速度路径 + 触屏 + 开放批次对照
+```
+
+脚本 `verify/run-kiosk-acceptance.cjs` 以独立空白上下文（无缓存/无 Cookie）分别执行：
+
+- **路径 A 连续拖动**：从观察窗 0 鼠标连续拖四段（每段约 180 ms，12 个 move 事件，段间不等标签停稳）到窗 1–4，再点界面按钮远跳窗 5（东侧）、返回窗 6（围挡）；
+- **路径 B 逐站停稳**：同一路径，每站完整出画并额外停 140 ms 再走下一站；
+- 围挡/东侧停下后分别真实点击一个图边内定位点和一个屏上标签（`elementFromPoint` 命中核对），验证选中展位与公开名称；
+- 独立触屏上下文用 CDP touch 事件复现手指拖图；另切到 open 批次确认近看导览不挂载。
+
+**本次实测（2026-12-12，4x CPU 降速）：175/175 断言通过，两条路径结果完全一致。**
+
+| 停靠窗 | 左上角（图纸单位） | 窗内定位点 | 可读名称 | 省略 | 相邻移动换位（改侧/仍在窗） |
+| --- | --- | ---: | ---: | ---: | --- |
+| 1 围挡 | (70,45) | 16 | 12 | 4 | 5/7 |
+| 2 | (105,65) | 13 | 10 | 3 | 5/7 |
+| 3 | (140,81) | 13 | 10 | 3 | 6/6 |
+| 4 | (180,96) | 16 | 14 | 2 | 1/9 |
+| 5 东侧 | (360,140) | 14 | 10 | 4 | 2/2 |
+| 6 回围挡 | (70,45) | 16 | 12 | 4 | 0/0（与窗 1 摆放完全相同） |
+
+- 所有停靠窗可读名称均 **≥ 8**；停止拖动/跳转后页面内同钟面实测多轮均在 **44 ms 以内**完成完整窗口（时限 150 ms，最近一轮最长 36 ms）；
+- 任一时点展位名标签对象峰值 **14 个 ≤ 26**；标签均为 66×14、只用四个给定贴靠位、完整在窗内、零面积重叠；
+- 点选实测：围挡定位点 `2-19 阅读区 07`、标签 `2-14 阅读区 02`；东侧定位点 `2-68 临时展位 08`、标签 `2-44 过厅 08`，两条路径选中结果一致；
+- 原始数据见 `verify/kiosk-results.json`，人读报告 `verify/kiosk-report.md`，截图 `verify/kiosk-shots/`。
+
+### 5.4 手动复现题目三时序
 
 1. **时序 A**：`npm run server`（或 `npm run preview`），空白 Chromium 1000×740 打开 `http://127.0.0.1:8080/`，确认默认一楼完整图；在「并排楼层」选「2 层 · 二楼」，确认二楼原批次图（main/backup、东口@568,62）。DevTools Network 中 `current.json + 1.open.json + 2.open.json` 合计 13655 B。
 2. **时序 B**：另开空白会话，先选并排「3 层」看完一楼+三楼，再改并看「2 层」；在发布端（另一标签 `/publisher.html`，`duty/Duty@2026`）点「确认二楼封闭 · 签发封闭批次」（server 模式即写指针），或用 `verify/test-proxy.cjs` 的 `/__ctrl/delay`（匹配 `closed/floors/2.closed.json`，2000 ms）+ `/__ctrl/switch {mode:'closed'}` 模拟通告先到、新图迟到 2 秒；回到公众页点「检查最新指引」：250 ms 内二楼变为临时指引+「图纸正在更新」，旧 main/箭头/旧东口消失；等待期间切换并看一楼/三楼，图面与缓存不变；约 2 秒后二楼自动出 `closed` 新图（detour→改走东口）。
 3. **时序 C**：用代理 `/__ctrl/hold`（匹配 `open/floors/2.open.json`）挂起旧二楼，打开 `/?floor=2` 看到加载态；切 closed 后点检查，先收通告显临时指引、新图正常出画；再 `POST /__ctrl/release` 放行旧响应，确认二楼仍是 closed 新图（旧资料被丢弃）。
 
 更完整的逐帧记录见 [`docs/验收记录.md`](docs/验收记录.md) 与自动生成的 [`verify/report.md`](verify/report.md)（含截图）。
+
+### 5.5 手动复现二楼近看导览
+
+1. `npm run server`（或先 `npm run build` 再 `npm run preview`），用 1000×740 Chromium 空缓存打开 `http://127.0.0.1:8080/?floor=2`；在发布端（`/publisher.html`，`duty/Duty@2026`）签发封闭批次（或用代理 `/__ctrl/switch {mode:'closed'}`），二楼面板出现「二楼近看导览」。
+2. 按住导览画面从起始窗向东南连续拖四段到围挡方向，观察拖动中定位点/名称随同一图纸坐标系实时更新、框外展位不出现也不可点；点「5 远跳东侧」窗口瞬时跳到 (360,140)，点「6 返回围挡」回到 (70,45) 且名称/摆放与窗 1 完全相同。
+3. 在围挡与东侧分别点一个图边内定位点和一个名称标签，读出框显示对应公开名称；拥挤时部分展位只显示定位点不显示名称（图面名称允许省略）。
+4. DevTools Performance 开 4× CPU 降速重复上述操作，每次松手/跳转后完整窗口均在 150 ms 内出现；DOM 中 `.kiosk-label` 节点数始终不超过 26。
 
 ---
 
@@ -199,11 +237,14 @@ src/
   types.ts                       数据契约与控制器接口
   app/releaseStore.ts            发布指针/缓存/状态机/时限里程碑（useSyncExternalStore）
   app/views.ts                   640×300 坐标、观察窗 0-6、接入侧判定
+  app/viewport.ts                近看导览纯几何引擎（半开入窗、四贴靠位双轨道确定性排标签、换位统计）
   app/instrument.ts              事件环与 performance 计时
   components/MapFigure.tsx       SVG 实画（路线/箭头/出口/标记/地点，保留 data-* 验收钩子）
   components/MapPanel.tsx        楼层面板（loading/temporary/map 三相位、观察窗、图例）
+  components/KioskGuide.tsx      二楼更正版近看导览（拖图/远跳/点选/标签/150ms 出画测量）
   components/TemporaryGuide.tsx  通告临时指引
   components/Wayfinder.tsx      问路指引 + 五份标准问路单
+public/kiosk/kiosk-viewport-rehearsal.json  随题固定窗/停靠点/标签框规格（原样发布，构建不清理）
 scripts/release_lib.py           审定过滤/数据组装/交接台账（构建与 server 共用）
 scripts/build_data.py            生成 public/data + 泄露自检 + 字节核算
 scripts/build-batches.sh         重建 release-open / release-closed
@@ -211,6 +252,7 @@ server.py                        静态服务 + /api/login|state|publish|handove
 verify/test-proxy.cjs            时序/延迟/挂起/字节代理
 verify/run-acceptance.cjs       三场景 Chromium 验收与报告
 verify/run-publisher-flow.cjs   发布端/API/问路单验收
+verify/run-kiosk-acceptance.cjs 近看导览两速度路径/触屏/点选/150ms/对象上限验收
 materials/                       随题交接原件（plans.json、release-*.json、4 个 SVG）
 Dockerfile / docker-compose.yml / .dockerignore
 ```

@@ -4,6 +4,7 @@ import { controller, useVenueState } from '../app/releaseStore';
 import { WINDOW_NAMES, WINDOW_VIEWS, FLOOR_LABELS } from '../app/views';
 import { MapFigure, PaintTick } from './MapFigure';
 import { TemporaryGuide } from './TemporaryGuide';
+import { KioskGuide } from './KioskGuide';
 
 interface MapPanelProps {
   floor: number;
@@ -105,6 +106,9 @@ export function MapPanel({ floor, role }: MapPanelProps) {
               ))}
               {windowIndex !== null && <span className="window-name">{WINDOW_NAMES[windowIndex]}</span>}
             </div>
+            {floor === 2 && phase.plan.revision === 'closed' && (
+              <KioskGuide plan={phase.plan} />
+            )}
           </>
         )}
 

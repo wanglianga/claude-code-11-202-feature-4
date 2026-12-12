@@ -102,7 +102,51 @@ declare global {
       getTimings: () => Record<string, number>;
       controller: ReleaseControllerLike;
     };
+    /** 近看导览验收探针（只读状态 + 确定性停靠控制，不参与业务逻辑）。 */
+    __KIOSK__?: {
+      version: number;
+      windowSize: Point;
+      labelSize: Point;
+      labelOffsets: Point[];
+      dockOrigins: Point[];
+      deadlineMs: number;
+      getState: () => KioskProbeState;
+      jumpTo: (index: number) => void;
+    };
   }
+}
+
+export interface KioskProbeLabel {
+  key: string;
+  name: string;
+  x: number;
+  y: number;
+  offsetIndex: number;
+  rect: [number, number, number, number];
+}
+
+export interface KioskProbeState {
+  origin: Point;
+  window: { x: number; y: number; w: number; h: number };
+  dragging: boolean;
+  activeDock: number;
+  selectedKey: string | null;
+  selectedName: string | null;
+  anchorKeys: string[];
+  anchors: Array<{ key: string; name: string; x: number; y: number }>;
+  labels: KioskProbeLabel[];
+  labelObjectCount: number;
+  sideChanges: { stayed: number; changed: number };
+  lastCommitAt: number;
+  lastPaintedAt: number;
+  settleLog: Array<{
+    t: number;
+    paintedAt: number | null;
+    origin: Point;
+    reason: string;
+    labelCount: number;
+    anchorCount: number;
+  }>;
 }
 
 export interface TimingEvent {
